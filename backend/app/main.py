@@ -1,5 +1,3 @@
-import os
-
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -21,4 +19,4 @@ app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
 @app.get("/favicon.ico", include_in_schema=False)
 async def favicon():
-    return FileResponse(os.path.join("app", "static", "favicon.ico"))
+    return FileResponse("app/static/favicon.ico")

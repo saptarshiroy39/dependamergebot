@@ -22,9 +22,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`font-mono antialiased ${GeistSans.variable} ${GeistMono.variable} ${GeistSerif.variable}`}
+      className={`${GeistSans.variable} ${GeistMono.variable} ${GeistSerif.variable}`}
     >
-      <body className="grid min-h-svh place-items-center bg-background p-5 font-mono text-sm text-foreground">
+      <body className="grid min-h-svh place-items-center bg-background p-5 font-mono text-sm text-foreground antialiased">
         <main className="w-full max-w-[29rem] rounded-[0.625rem] border border-border bg-card p-7">
           {children}
         </main>

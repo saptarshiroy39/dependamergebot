@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 
@@ -12,7 +11,6 @@ const unit = (max: number) =>
     .transform(Number)
     .pipe(z.number().int().min(0).max(max));
 const schema = z.object({
-  repo_id: z.number().int().positive(),
   days: unit(99),
   hours: unit(23),
   minutes: unit(59),
@@ -41,10 +39,18 @@ const BOXES = [
 ] as const;
 
 const pad = (n: number) => String(n).padStart(2, "0");
+const toOtp = (r: Pick<Repo, "days" | "hours" | "minutes" | "seconds">) => [
+  pad(r.days),
+  pad(r.hours),
+  pad(r.minutes),
+  pad(r.seconds),
+];
 const labelCls =
   "mb-1.5 block font-sans text-[0.7rem] font-semibold tracking-widest text-muted-foreground";
 const fieldCls =
   "select-field min-h-[44px] w-full rounded-lg border border-border bg-muted/75 px-3 text-[max(1rem,0.875rem)] text-foreground focus:border-primary focus:outline-none";
+const subBtnCls =
+  "inline-flex min-h-[40px] w-full cursor-pointer items-center justify-center rounded-full border border-border bg-muted/60 text-[0.8rem] font-medium text-muted-foreground transition-colors hover:border-primary hover:text-foreground disabled:opacity-60";
 
 export default function SettingsPage() {
   const [repos, setRepos] = useState<Repo[]>([]);
@@ -60,21 +66,16 @@ export default function SettingsPage() {
 
   const selectRepo = (r: Repo) => {
     setCurrent(r);
-    setOtp([pad(r.days), pad(r.hours), pad(r.minutes), pad(r.seconds)]);
+    setOtp(toOtp(r));
     setNotice(null);
   };
 
   useEffect(() => {
     fetch("/api/repos", { cache: "no-store" })
       .then(async (res) => {
+        const d = await res.json().catch(() => ({}));
         if (!res.ok)
-          throw new Error(
-            (await res.json().catch(() => null))?.detail ||
-              "Sign in via GitHub App setup.",
-          );
-        return res.json();
-      })
-      .then((d: { csrf: string; repos: Repo[] }) => {
+          throw new Error(d.detail || "Sign in via GitHub App setup.");
         setCsrf(d.csrf);
         setRepos(d.repos);
         if (d.repos[0]) selectRepo(d.repos[0]);
@@ -97,11 +98,36 @@ export default function SettingsPage() {
     refs.current[3]?.focus();
   };
 
-  const onSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const post = async (
+    url: string,
+    body: object,
+    fallback: string,
+    onOk: (data: { count?: number; repo_full_name?: string }) => string,
+  ) => {
+    setSaving(true);
+    setNotice(null);
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || fallback);
+      setNotice({ ok: true, text: onOk(data) });
+    } catch (err) {
+      setNotice({
+        ok: false,
+        text: err instanceof Error ? err.message : fallback,
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const saveForm = async (all: boolean) => {
     if (!current) return;
     const parsed = schema.safeParse({
-      repo_id: current.repo_id,
       days: otp[0],
       hours: otp[1],
       minutes: otp[2],
@@ -116,68 +142,40 @@ export default function SettingsPage() {
       });
       return;
     }
-    setSaving(true);
-    setNotice(null);
-    try {
-      const res = await fetch("/api/save", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
-        body: JSON.stringify(parsed.data),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.detail || "Could not save settings.");
-      const updated = { ...current, ...parsed.data };
-      setCurrent(updated);
-      setRepos((p) =>
-        p.map((r) => (r.repo_id === updated.repo_id ? updated : r)),
-      );
-      setOtp([
-        pad(parsed.data.days),
-        pad(parsed.data.hours),
-        pad(parsed.data.minutes),
-        pad(parsed.data.seconds),
-      ]);
-      setNotice({ ok: true, text: `Saved ${data.repo_full_name}.` });
-    } catch (err) {
-      setNotice({
-        ok: false,
-        text: err instanceof Error ? err.message : "Could not save settings.",
-      });
-    } finally {
-      setSaving(false);
-    }
+    const fields = parsed.data;
+    await post(
+      all ? "/api/save-all" : "/api/save",
+      all ? fields : { repo_id: current.repo_id, ...fields },
+      "Could not save settings.",
+      (data) => {
+        setCurrent({ ...current, ...fields });
+        setRepos((p) =>
+          p.map((r) =>
+            all || r.repo_id === current.repo_id ? { ...r, ...fields } : r,
+          ),
+        );
+        setOtp(toOtp(fields));
+        return all
+          ? `Saved all (${data.count} repositories).`
+          : `Saved ${data.repo_full_name}.`;
+      },
+    );
   };
 
   const anyEnabled = repos.some((r) => r.enabled);
 
-  const onToggleAll = async () => {
+  const onToggleAll = () => {
     const next = !anyEnabled;
-    setSaving(true);
-    setNotice(null);
-    try {
-      const res = await fetch("/api/toggle-all", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
-        body: JSON.stringify({ enabled: next }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok)
-        throw new Error(data.detail || "Could not update repositories.");
-      setRepos((p) => p.map((r) => ({ ...r, enabled: next })));
-      setCurrent((c) => (c ? { ...c, enabled: next } : c));
-      setNotice({
-        ok: true,
-        text: `Turned ${next ? "on" : "off"} all repositories.`,
-      });
-    } catch (err) {
-      setNotice({
-        ok: false,
-        text:
-          err instanceof Error ? err.message : "Could not update repositories.",
-      });
-    } finally {
-      setSaving(false);
-    }
+    return post(
+      "/api/toggle-all",
+      { enabled: next },
+      "Could not update repositories.",
+      () => {
+        setRepos((p) => p.map((r) => ({ ...r, enabled: next })));
+        setCurrent((c) => (c ? { ...c, enabled: next } : c));
+        return `Turned ${next ? "on" : "off"} all repositories.`;
+      },
+    );
   };
 
   return (
@@ -204,15 +202,21 @@ export default function SettingsPage() {
           <p className="text-[0.85rem] text-destructive" role="alert">
             {notice?.text || "No repositories found."}
           </p>
-          <Link
-            href="/"
+          <a
+            href="/api/setup"
             className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-primary text-[0.85rem] font-semibold text-primary-foreground transition-colors hover:bg-[#8d57ec]"
           >
-            Back to Home
-          </Link>
+            Sign in with GitHub
+          </a>
         </div>
       ) : (
-        <form onSubmit={onSubmit} className="space-y-4">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            saveForm(false);
+          }}
+          className="space-y-4"
+        >
           <div>
             <label htmlFor="repo" className={labelCls}>
               REPOSITORY
@@ -342,14 +346,24 @@ export default function SettingsPage() {
             {saving ? "Saving..." : "Save Settings"}
           </button>
 
-          <button
-            type="button"
-            disabled={saving}
-            onClick={onToggleAll}
-            className="inline-flex min-h-[40px] w-full cursor-pointer items-center justify-center rounded-full border border-border bg-muted/60 text-[0.8rem] font-medium text-muted-foreground transition-colors hover:border-primary hover:text-foreground disabled:opacity-60"
-          >
-            {anyEnabled ? "Turn off all" : "Turn on all"}
-          </button>
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={onToggleAll}
+              className={subBtnCls}
+            >
+              {anyEnabled ? "Turn off all" : "Turn on all"}
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => saveForm(true)}
+              className={subBtnCls}
+            >
+              Save all
+            </button>
+          </div>
         </form>
       )}
       <p className="mt-3.5 text-center text-[0.72rem] text-muted-foreground">

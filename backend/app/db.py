@@ -7,9 +7,9 @@ def _conn():
     return psycopg.connect(os.environ["DATABASE_URL"], prepare_threshold=0)
 
 
-def save_repo_settings(repo_id: int, installation_id: int, repo_full_name: str, seconds: int, method: str, enabled: bool) -> None:
-    with _conn() as conn:
-        conn.execute(
+def save_repos(installation_id: int, repos: list[tuple[int, str]], seconds: int, method: str, enabled: bool) -> None:
+    with _conn() as conn, conn.cursor() as cur:
+        cur.executemany(
             """
             INSERT INTO repo_settings (repo_id, installation_id, repo_full_name, merge_after_seconds, merge_method, enabled, updated_at)
             VALUES (%s, %s, %s, %s, %s, %s, NOW())
@@ -21,7 +21,7 @@ def save_repo_settings(repo_id: int, installation_id: int, repo_full_name: str, 
                 enabled = EXCLUDED.enabled,
                 updated_at = NOW()
             """,
-            (repo_id, installation_id, repo_full_name, seconds, method, enabled),
+            [(rid, installation_id, name, seconds, method, enabled) for rid, name in repos],
         )
 
 
@@ -35,17 +35,16 @@ def get_installation_settings(installation_id: int) -> dict[int, tuple[int, str,
 
 
 def set_all_enabled(installation_id: int, repos: list[tuple[int, str]], enabled: bool, default_seconds: int, default_method: str) -> None:
-    with _conn() as conn:
-        with conn.cursor() as cur:
-            cur.executemany(
-                """
-                INSERT INTO repo_settings (repo_id, installation_id, repo_full_name, merge_after_seconds, merge_method, enabled, updated_at)
-                VALUES (%s, %s, %s, %s, %s, %s, NOW())
-                ON CONFLICT (repo_id) DO UPDATE SET
-                    installation_id = EXCLUDED.installation_id,
-                    repo_full_name = EXCLUDED.repo_full_name,
-                    enabled = EXCLUDED.enabled,
-                    updated_at = NOW()
-                """,
-                [(rid, installation_id, name, default_seconds, default_method, enabled) for rid, name in repos],
-            )
+    with _conn() as conn, conn.cursor() as cur:
+        cur.executemany(
+            """
+            INSERT INTO repo_settings (repo_id, installation_id, repo_full_name, merge_after_seconds, merge_method, enabled, updated_at)
+            VALUES (%s, %s, %s, %s, %s, %s, NOW())
+            ON CONFLICT (repo_id) DO UPDATE SET
+                installation_id = EXCLUDED.installation_id,
+                repo_full_name = EXCLUDED.repo_full_name,
+                enabled = EXCLUDED.enabled,
+                updated_at = NOW()
+            """,
+            [(rid, installation_id, name, default_seconds, default_method, enabled) for rid, name in repos],
+        )

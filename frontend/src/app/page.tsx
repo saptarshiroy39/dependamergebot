@@ -33,12 +33,20 @@ export default async function HomePage() {
           Go to Settings
         </Link>
       ) : (
-        <a
-          href={`https://github.com/apps/${APP_SLUG}/installations/new`}
-          className={btnCls}
-        >
-          Install on GitHub
-        </a>
+        <div className="space-y-2.5 text-center">
+          <a
+            href={`https://github.com/apps/${APP_SLUG}/installations/new`}
+            className={btnCls}
+          >
+            Install on GitHub
+          </a>
+          <a
+            href="/api/setup"
+            className="inline-block text-[0.78rem] text-muted-foreground transition-colors hover:text-foreground"
+          >
+            Already installed? Sign in
+          </a>
+        </div>
       )}
     </>
   );
