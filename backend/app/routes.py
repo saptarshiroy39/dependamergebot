@@ -145,6 +145,13 @@ def save_all_settings(payload: DelaySettingsInput, request: Request, x_csrf_toke
     return {"ok": True, "count": len(writable), "merge_after_seconds": payload.total_seconds}
 
 
+@router.post("/logout")
+def logout():
+    resp = RedirectResponse("/", 303, headers=NO_STORE)
+    resp.delete_cookie(SESSION_COOKIE, path="/", httponly=True, samesite="lax", secure=os.environ["FRONTEND_URL"].startswith("https://"))
+    return resp
+
+
 @router.get("/cron")
 def cron(creds: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]):
     if not creds or not secrets.compare_digest(creds.credentials, os.environ["CRON_SECRET"]):

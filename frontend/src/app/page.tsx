@@ -29,9 +29,19 @@ export default async function HomePage() {
         delay.
       </p>
       {signedIn ? (
-        <Link href="/settings" className={btnCls}>
-          Go to Settings
-        </Link>
+        <div className="grid grid-cols-2 gap-2.5">
+          <Link href="/settings" className={btnCls}>
+            Go to Settings
+          </Link>
+          <form action="/api/logout" method="post">
+            <button
+              type="submit"
+              className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-full border border-border bg-muted/60 text-[0.85rem] font-medium text-muted-foreground transition-colors hover:border-primary hover:text-foreground"
+            >
+              Log out
+            </button>
+          </form>
+        </div>
       ) : (
         <div className="space-y-2.5 text-center">
           <a

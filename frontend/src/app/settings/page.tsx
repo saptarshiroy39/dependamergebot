@@ -1,6 +1,8 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
+import { IconHome, IconLogout2 } from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 
@@ -180,7 +182,27 @@ export default function SettingsPage() {
 
   return (
     <>
-      <div className="mb-5 flex flex-col items-center gap-2.5 border-b border-dotted border-[#2f2c24] pb-3 text-center">
+      <div className="relative mb-5 flex flex-col items-center gap-2.5 border-b border-dotted border-[#2f2c24] pb-3 text-center">
+        <Link
+          href="/"
+          aria-label="Home"
+          className="absolute top-0 left-0 -m-1 p-1 text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <IconHome size={18} stroke={1.75} />
+        </Link>
+        <form
+          action="/api/logout"
+          method="post"
+          className="absolute top-0 right-0"
+        >
+          <button
+            type="submit"
+            aria-label="Log out"
+            className="-m-1 cursor-pointer p-1 text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <IconLogout2 size={18} stroke={1.75} />
+          </button>
+        </form>
         <Image
           src="/dependamergebot.svg"
           alt="dependamergebot logo"
