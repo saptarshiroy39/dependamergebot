@@ -10,4 +10,4 @@ DEFAULT_METHOD = "squash"
 STATE_COOKIE = "dm_state"
 SESSION_COOKIE = "dm_session"
 STATE_TTL = int(st.m(10))
-SESSION_TTL = int(st.m(30))
+SESSION_TTL = int(st.h(6))

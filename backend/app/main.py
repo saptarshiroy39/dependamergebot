@@ -1,4 +1,8 @@
+import os
+
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.config import APP_NAME, APP_VERSION
 from app.routes import router
@@ -12,3 +16,9 @@ async def root():
 
 
 app.include_router(router)
+app.mount("/static", StaticFiles(directory="app/static"), name="static")
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    return FileResponse(os.path.join("app", "static", "favicon.ico"))

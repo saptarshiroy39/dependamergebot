@@ -82,7 +82,6 @@ def oauth_callback(request: Request, code: str, state: str):
     if not _user_inst(token, inst_id):
         raise HTTPException(403, "No access to this installation.")
     resp = RedirectResponse(f"{base}/settings", 303)
-    resp.delete_cookie(STATE_COOKIE)
     resp.set_cookie(SESSION_COOKIE, encode_cookie({"t": token, "i": inst_id, "c": secrets.token_urlsafe(16)}, SESSION_TTL), max_age=SESSION_TTL, httponly=True, samesite="lax", secure=base.startswith("https://"))
     return resp
 
@@ -104,8 +103,7 @@ def list_repos(request: Request):
     return {"csrf": sess["c"], "repos": repos}
 
 
-@router.post("/save")
-def save_settings(payload: RepoSettingsInput, request: Request, x_csrf_token: str = Header("")):
+def _auth_inst(request: Request, x_csrf_token: str):
     sess = decode_cookie(request.cookies.get(SESSION_COOKIE))
     if not sess:
         raise HTTPException(401, "Session expired.")
@@ -113,7 +111,15 @@ def save_settings(payload: RepoSettingsInput, request: Request, x_csrf_token: st
         raise HTTPException(403, "Invalid CSRF token.")
     inst_id = int(sess["i"])
     inst = _user_inst(sess["t"], inst_id)
-    repo = next((r for r in inst.get_repos() if r.id == payload.repo_id), None) if inst else None
+    if not inst:
+        raise HTTPException(403, "No access to this installation.")
+    return inst_id, inst
+
+
+@router.post("/save")
+def save_settings(payload: RepoSettingsInput, request: Request, x_csrf_token: str = Header("")):
+    inst_id, inst = _auth_inst(request, x_csrf_token)
+    repo = next((r for r in inst.get_repos() if r.id == payload.repo_id), None)
     if not repo or not repo.permissions.push:
         raise HTTPException(403, "Write or admin access required.")
     save_repo_settings(repo.id, inst_id, repo.full_name, payload.total_seconds, payload.method, payload.enabled)
@@ -126,15 +132,7 @@ class ToggleAllInput(BaseModel):
 
 @router.post("/toggle-all")
 def toggle_all(payload: ToggleAllInput, request: Request, x_csrf_token: str = Header("")):
-    sess = decode_cookie(request.cookies.get(SESSION_COOKIE))
-    if not sess:
-        raise HTTPException(401, "Session expired.")
-    if not hmac.compare_digest(x_csrf_token, sess["c"]):
-        raise HTTPException(403, "Invalid CSRF token.")
-    inst_id = int(sess["i"])
-    inst = _user_inst(sess["t"], inst_id)
-    if not inst:
-        raise HTTPException(403, "No access to this installation.")
+    inst_id, inst = _auth_inst(request, x_csrf_token)
     writable = [(r.id, r.full_name) for r in inst.get_repos() if r.permissions.push]
     set_all_enabled(inst_id, writable, payload.enabled, DEFAULT_DELAY_SECONDS, DEFAULT_METHOD)
     return {"ok": True, "enabled": payload.enabled, "count": len(writable)}

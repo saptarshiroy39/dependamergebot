@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 
@@ -64,7 +65,7 @@ export default function SettingsPage() {
   };
 
   useEffect(() => {
-    fetch("/api/repos")
+    fetch("/api/repos", { cache: "no-store" })
       .then(async (res) => {
         if (!res.ok)
           throw new Error(
@@ -199,9 +200,17 @@ export default function SettingsPage() {
           Loading repositories...
         </p>
       ) : !current ? (
-        <p className="text-[0.85rem] text-destructive" role="alert">
-          {notice?.text || "No repositories found."}
-        </p>
+        <div className="space-y-4">
+          <p className="text-[0.85rem] text-destructive" role="alert">
+            {notice?.text || "No repositories found."}
+          </p>
+          <Link
+            href="/"
+            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-primary text-[0.85rem] font-semibold text-primary-foreground transition-colors hover:bg-[#8d57ec]"
+          >
+            Back to Home
+          </Link>
+        </div>
       ) : (
         <form onSubmit={onSubmit} className="space-y-4">
           <div>

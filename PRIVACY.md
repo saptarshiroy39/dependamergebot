@@ -9,7 +9,7 @@ Last updated: 2027-01-01
 When you install the app, only the minimal metadata required to schedule and merge Dependabot PRs is stored in Neon Postgres:
 
 - **Repository settings:** GitHub `repo_id`, `installation_id`, `repo_full_name`, `merge_after_seconds`, `merge_method`, `enabled`, and `updated_at`.
-- **Session cookie:** A signed, `HttpOnly` browser cookie stores your short-lived GitHub user OAuth token for up to 30 minutes (never saved in the database or HTML form).
+- **Session cookie:** A signed, `HttpOnly` browser cookie stores your short-lived GitHub user OAuth token for up to 6 hours (never saved in the database or HTML form).
 
 ## Data We Do Not Store
 
