@@ -40,6 +40,7 @@ const BOXES = [
   { key: "seconds", unit: "SS", label: "Seconds (00-59)" },
 ] as const;
 
+const APP_SLUG = process.env.NEXT_PUBLIC_APP_SLUG || "dependamergebot";
 const pad = (n: number) => String(n).padStart(2, "0");
 const toOtp = (r: Pick<Repo, "days" | "hours" | "minutes" | "seconds">) => [
   pad(r.days),
@@ -51,8 +52,6 @@ const labelCls =
   "mb-1.5 block font-sans text-[0.7rem] font-semibold tracking-widest text-muted-foreground";
 const fieldCls =
   "select-field min-h-[44px] w-full rounded-lg border border-border bg-muted/75 px-3 text-[max(1rem,0.875rem)] text-foreground focus:border-primary focus:outline-none";
-const subBtnCls =
-  "inline-flex min-h-[40px] w-full cursor-pointer items-center justify-center rounded-full border border-border bg-muted/60 text-[0.8rem] font-medium text-muted-foreground transition-colors hover:border-primary hover:text-foreground disabled:opacity-60";
 
 export default function SettingsPage() {
   const [repos, setRepos] = useState<Repo[]>([]);
@@ -211,7 +210,7 @@ export default function SettingsPage() {
           priority
         />
         <h1 className="font-heading text-[2rem] leading-tight tracking-tight">
-          dependamergebot[bot]
+          {APP_SLUG}[bot]
         </h1>
       </div>
 
@@ -224,10 +223,7 @@ export default function SettingsPage() {
           <p className="text-[0.85rem] text-destructive" role="alert">
             {notice?.text || "No repositories found."}
           </p>
-          <a
-            href="/api/setup"
-            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-primary text-[0.85rem] font-semibold text-primary-foreground transition-colors hover:bg-[#8d57ec]"
-          >
+          <a href="/api/setup" className="btn-primary">
             Sign in with GitHub
           </a>
         </div>
@@ -243,22 +239,32 @@ export default function SettingsPage() {
             <label htmlFor="repo" className={labelCls}>
               REPOSITORY
             </label>
-            <select
-              id="repo"
-              value={current.repo_id}
-              onChange={(e) =>
-                selectRepo(
-                  repos.find((r) => r.repo_id === Number(e.target.value))!,
-                )
-              }
-              className={fieldCls}
-            >
-              {repos.map((r) => (
-                <option key={r.repo_id} value={r.repo_id}>
-                  {r.repo_full_name}
-                </option>
-              ))}
-            </select>
+            <div className="grid grid-cols-[1fr_auto] items-center gap-2.5">
+              <select
+                id="repo"
+                value={current.repo_id}
+                onChange={(e) =>
+                  selectRepo(
+                    repos.find((r) => r.repo_id === Number(e.target.value))!,
+                  )
+                }
+                className={fieldCls}
+              >
+                {repos.map((r) => (
+                  <option key={r.repo_id} value={r.repo_id}>
+                    {r.repo_full_name}
+                  </option>
+                ))}
+              </select>
+              <a
+                href={`https://github.com/apps/${APP_SLUG}/installations/select_target`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-frost min-h-[44px] rounded-lg px-4 text-[0.85rem]"
+              >
+                Manage
+              </a>
+            </div>
           </div>
 
           <div>
@@ -323,8 +329,8 @@ export default function SettingsPage() {
                 }
                 className={fieldCls}
               >
-                <option value="squash">Squash</option>
                 <option value="merge">Merge Commit</option>
+                <option value="squash">Squash</option>
                 <option value="rebase">Rebase</option>
               </select>
             </div>
@@ -360,11 +366,7 @@ export default function SettingsPage() {
             </p>
           )}
 
-          <button
-            type="submit"
-            disabled={saving}
-            className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-full bg-primary text-[0.85rem] font-semibold text-primary-foreground transition-colors hover:bg-[#8d57ec] disabled:opacity-60"
-          >
+          <button type="submit" disabled={saving} className="btn-primary">
             {saving ? "Saving..." : "Save Settings"}
           </button>
 
@@ -373,7 +375,7 @@ export default function SettingsPage() {
               type="button"
               disabled={saving}
               onClick={onToggleAll}
-              className={subBtnCls}
+              className="btn-frost min-h-[40px] w-full rounded-full text-[0.8rem]"
             >
               {anyEnabled ? "Turn off all" : "Turn on all"}
             </button>
@@ -381,7 +383,7 @@ export default function SettingsPage() {
               type="button"
               disabled={saving}
               onClick={() => saveForm(true)}
-              className={subBtnCls}
+              className="btn-frost min-h-[40px] w-full rounded-full text-[0.8rem]"
             >
               Save all
             </button>

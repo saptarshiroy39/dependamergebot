@@ -1,10 +1,10 @@
-import os
-
 import psycopg
+
+from app.config import DATABASE_URL
 
 
 def _conn():
-    return psycopg.connect(os.environ["DATABASE_URL"], prepare_threshold=0)
+    return psycopg.connect(DATABASE_URL, prepare_threshold=0)
 
 
 def save_repos(installation_id: int, repos: list[tuple[int, str]], seconds: int, method: str, enabled: bool) -> None:

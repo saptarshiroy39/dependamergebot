@@ -3,8 +3,6 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 
 const APP_SLUG = process.env.NEXT_PUBLIC_APP_SLUG || "dependamergebot";
-const btnCls =
-  "inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-primary text-[0.85rem] font-semibold text-primary-foreground transition-colors hover:bg-[#8d57ec]";
 
 export default async function HomePage() {
   const signedIn = (await cookies()).has("dm_session");
@@ -30,13 +28,13 @@ export default async function HomePage() {
       </p>
       {signedIn ? (
         <div className="grid grid-cols-2 gap-2.5">
-          <Link href="/settings" className={btnCls}>
+          <Link href="/settings" className="btn-primary">
             Go to Settings
           </Link>
           <form action="/api/logout" method="post">
             <button
               type="submit"
-              className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-full border border-border bg-muted/60 text-[0.85rem] font-medium text-muted-foreground transition-colors hover:border-primary hover:text-foreground"
+              className="btn-frost min-h-[44px] w-full rounded-full text-[0.85rem]"
             >
               Log out
             </button>
@@ -46,7 +44,7 @@ export default async function HomePage() {
         <div className="space-y-2.5 text-center">
           <a
             href={`https://github.com/apps/${APP_SLUG}/installations/new`}
-            className={btnCls}
+            className="btn-primary"
           >
             Install on GitHub
           </a>

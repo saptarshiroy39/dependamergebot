@@ -1,11 +1,10 @@
 from datetime import UTC, datetime
-import os
 
 from github import Auth, GithubException, GithubIntegration
 from github.PaginatedList import PaginatedList
 from github.Repository import Repository
 
-from app.config import DEFAULT_DELAY_SECONDS, DEFAULT_METHOD
+from app.config import DEFAULT_DELAY_SECONDS, DEFAULT_METHOD, GITHUB_APP_ID, GITHUB_PRIVATE_KEY
 from app.db import get_installation_settings
 
 
@@ -29,25 +28,25 @@ def smart_merge(pr, preferred_method: str = DEFAULT_METHOD) -> bool:
 
 
 def run_bot_scan() -> dict[str, int]:
-    gi = GithubIntegration(auth=Auth.AppAuth(os.environ["GITHUB_APP_ID"], os.environ["GITHUB_PRIVATE_KEY"].replace("\\n", "\n")))
+    gi = GithubIntegration(auth=Auth.AppAuth(GITHUB_APP_ID, GITHUB_PRIVATE_KEY))
     now, scanned, merged = datetime.now(UTC), 0, 0
+    try:
+        for inst in gi.get_installations():
+            settings_map = get_installation_settings(inst.id)
+            g = gi.get_github_for_installation(inst.id)
+            repos = PaginatedList(Repository, g.requester, "/installation/repositories", None, list_item="repositories")
 
-    for inst in gi.get_installations():
-        settings_map = get_installation_settings(inst.id)
-        g = gi.get_github_for_installation(inst.id)
-        repos = PaginatedList(Repository, g.requester, "/installation/repositories", None, list_item="repositories")
-
-        for repo in repos:
-            target_seconds, preferred, enabled = settings_map.get(repo.id, (DEFAULT_DELAY_SECONDS, DEFAULT_METHOD, True))
-            if not enabled:
-                continue
-            for pr in repo.get_pulls(state="open"):
-                if not pr.user or pr.user.login != "dependabot[bot]" or pr.user.type != "Bot" or pr.draft:
+            for repo in repos:
+                target_seconds, preferred, enabled = settings_map.get(repo.id, (DEFAULT_DELAY_SECONDS, DEFAULT_METHOD, True))
+                if not enabled:
                     continue
-                scanned += 1
-                is_old_pr = pr.created_at < inst.created_at
-                if (is_old_pr or (now - pr.created_at).total_seconds() >= target_seconds) and pr.mergeable is True and pr.mergeable_state == "clean" and _checks_passed(repo, pr.head.sha):
-                    merged += int(smart_merge(pr, preferred))
-
-    gi.close()
+                for pr in repo.get_pulls(state="open"):
+                    if not pr.user or pr.user.login != "dependabot[bot]" or pr.user.type != "Bot" or pr.draft:
+                        continue
+                    scanned += 1
+                    is_old_pr = pr.created_at < inst.created_at
+                    if (is_old_pr or (now - pr.created_at).total_seconds() >= target_seconds) and pr.mergeable is True and pr.mergeable_state == "clean" and _checks_passed(repo, pr.head.sha):
+                        merged += int(smart_merge(pr, preferred))
+    finally:
+        gi.close()
     return {"scanned": scanned, "merged": merged}
