@@ -60,10 +60,10 @@ class ToggleAllInput(BaseModel):
 
 
 def split_seconds(total: int) -> dict[str, int]:
-    d, r = divmod(max(0, min(total, MAX_DELAY_SECONDS)), int(st.d(1)))
-    h, r = divmod(r, int(st.h(1)))
-    m, s = divmod(r, int(st.m(1)))
-    return {"days": d, "hours": h, "minutes": m, "seconds": s}
+    mins, sec = divmod(max(0, min(total, MAX_DELAY_SECONDS)), 60)
+    hr, mins = divmod(mins, 60)
+    day, hr = divmod(hr, 24)
+    return {"days": day, "hours": hr, "minutes": mins, "seconds": sec}
 
 
 def encode_cookie(data: dict, ttl: int) -> str:

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { IconHome, IconLogout2 } from "@tabler/icons-react";
+import { IconHome, IconLogout2, IconTool } from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 
@@ -34,10 +34,10 @@ type Repo = {
 };
 
 const BOXES = [
-  { key: "days", unit: "DD", label: "Days (00-99)" },
-  { key: "hours", unit: "HH", label: "Hours (00-23)" },
-  { key: "minutes", unit: "MM", label: "Minutes (00-59)" },
-  { key: "seconds", unit: "SS", label: "Seconds (00-59)" },
+  { key: "days", unit: "DAY", label: "Day (00-99)" },
+  { key: "hours", unit: "HOUR", label: "Hour (00-23)" },
+  { key: "minutes", unit: "MINUTE", label: "Minute (00-59)" },
+  { key: "seconds", unit: "SECOND", label: "Second (00-59)" },
 ] as const;
 
 const APP_SLUG = process.env.NEXT_PUBLIC_APP_SLUG || "dependamergebot";
@@ -185,23 +185,33 @@ export default function SettingsPage() {
         <Link
           href="/"
           aria-label="Home"
+          title="Home"
           className="absolute top-0 left-0 -m-1 p-1 text-muted-foreground transition-colors hover:text-foreground"
         >
           <IconHome size={18} stroke={1.75} />
         </Link>
-        <form
-          action="/api/logout"
-          method="post"
-          className="absolute top-0 right-0"
-        >
-          <button
-            type="submit"
-            aria-label="Log out"
-            className="-m-1 cursor-pointer p-1 text-muted-foreground transition-colors hover:text-foreground"
+        <div className="absolute top-0 right-0 flex items-center gap-2.5">
+          <a
+            href={`https://github.com/apps/${APP_SLUG}/installations/select_target`}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Manage repositories"
+            title="Manage repositories"
+            className="-m-1 p-1 text-muted-foreground transition-colors hover:text-foreground"
           >
-            <IconLogout2 size={18} stroke={1.75} />
-          </button>
-        </form>
+            <IconTool size={18} stroke={1.75} />
+          </a>
+          <form action="/api/logout" method="post" className="flex">
+            <button
+              type="submit"
+              aria-label="Log out"
+              title="Log out"
+              className="-m-1 cursor-pointer p-1 text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <IconLogout2 size={18} stroke={1.75} />
+            </button>
+          </form>
+        </div>
         <Image
           src="/dependamergebot.svg"
           alt="dependamergebot logo"
@@ -239,32 +249,22 @@ export default function SettingsPage() {
             <label htmlFor="repo" className={labelCls}>
               REPOSITORY
             </label>
-            <div className="grid grid-cols-[1fr_auto] items-center gap-2.5">
-              <select
-                id="repo"
-                value={current.repo_id}
-                onChange={(e) =>
-                  selectRepo(
-                    repos.find((r) => r.repo_id === Number(e.target.value))!,
-                  )
-                }
-                className={fieldCls}
-              >
-                {repos.map((r) => (
-                  <option key={r.repo_id} value={r.repo_id}>
-                    {r.repo_full_name}
-                  </option>
-                ))}
-              </select>
-              <a
-                href={`https://github.com/apps/${APP_SLUG}/installations/select_target`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-frost min-h-[44px] rounded-lg px-4 text-[0.85rem]"
-              >
-                Manage
-              </a>
-            </div>
+            <select
+              id="repo"
+              value={current.repo_id}
+              onChange={(e) =>
+                selectRepo(
+                  repos.find((r) => r.repo_id === Number(e.target.value))!,
+                )
+              }
+              className={fieldCls}
+            >
+              {repos.map((r) => (
+                <option key={r.repo_id} value={r.repo_id}>
+                  {r.repo_full_name}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div>
@@ -274,7 +274,7 @@ export default function SettingsPage() {
             <div
               className="grid grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr] items-end gap-1.5"
               role="group"
-              aria-label="Delay in DD-HH-MM-SS"
+              aria-label="Delay in DAY-HOUR-MINUTE-SECOND"
             >
               {BOXES.map((b, i) => (
                 <div key={b.key} className="contents">

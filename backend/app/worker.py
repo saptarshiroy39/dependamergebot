@@ -44,8 +44,8 @@ def run_bot_scan() -> dict[str, int]:
                     if not pr.user or pr.user.login != "dependabot[bot]" or pr.user.type != "Bot" or pr.draft:
                         continue
                     scanned += 1
-                    is_old_pr = pr.created_at < inst.created_at
-                    if (is_old_pr or (now - pr.created_at).total_seconds() >= target_seconds) and pr.mergeable is True and pr.mergeable_state == "clean" and _checks_passed(repo, pr.head.sha):
+                    due = pr.created_at < inst.created_at or (now - pr.created_at).total_seconds() >= target_seconds
+                    if due and pr.mergeable is True and pr.mergeable_state == "clean" and _checks_passed(repo, pr.head.sha):
                         merged += int(smart_merge(pr, preferred))
     finally:
         gi.close()
