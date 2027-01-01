@@ -1,8 +1,14 @@
 import Image from "next/image";
+import Link from "next/link";
+import { cookies } from "next/headers";
 
 const APP_SLUG = process.env.NEXT_PUBLIC_APP_SLUG || "dependamergebot";
+const btnCls =
+  "inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-primary text-[0.85rem] font-semibold text-primary-foreground transition-colors hover:bg-[#8d57ec]";
 
-export default function HomePage() {
+export default async function HomePage() {
+  const signedIn = (await cookies()).has("dm_session");
+
   return (
     <>
       <div className="mb-5 flex flex-col items-center gap-2.5 border-b border-dotted border-[#2f2c24] pb-3 text-center">
@@ -22,12 +28,18 @@ export default function HomePage() {
         <code className="text-foreground">dependabot[bot]</code> PRs after your
         delay.
       </p>
-      <a
-        href={`https://github.com/apps/${APP_SLUG}/installations/new`}
-        className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-primary text-[0.85rem] font-semibold text-primary-foreground transition-colors hover:bg-[#8d57ec]"
-      >
-        Install on GitHub
-      </a>
+      {signedIn ? (
+        <Link href="/settings" className={btnCls}>
+          Go to Settings
+        </Link>
+      ) : (
+        <a
+          href={`https://github.com/apps/${APP_SLUG}/installations/new`}
+          className={btnCls}
+        >
+          Install on GitHub
+        </a>
+      )}
     </>
   );
 }

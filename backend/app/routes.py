@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from sizelib import time as st
 
 from app.config import DEFAULT_DELAY_SECONDS, DEFAULT_METHOD, MAX_DELAY_SECONDS, SESSION_COOKIE, SESSION_TTL, STATE_COOKIE, STATE_TTL
-from app.db import get_installation_settings, save_repo_settings
+from app.db import get_installation_settings, save_repo_settings, set_all_enabled
 from app.worker import run_bot_scan
 
 router = APIRouter(prefix="/api")
@@ -118,6 +118,26 @@ def save_settings(payload: RepoSettingsInput, request: Request, x_csrf_token: st
         raise HTTPException(403, "Write or admin access required.")
     save_repo_settings(repo.id, inst_id, repo.full_name, payload.total_seconds, payload.method, payload.enabled)
     return {"ok": True, "repo_full_name": repo.full_name, "merge_after_seconds": payload.total_seconds}
+
+
+class ToggleAllInput(BaseModel):
+    enabled: bool
+
+
+@router.post("/toggle-all")
+def toggle_all(payload: ToggleAllInput, request: Request, x_csrf_token: str = Header("")):
+    sess = decode_cookie(request.cookies.get(SESSION_COOKIE))
+    if not sess:
+        raise HTTPException(401, "Session expired.")
+    if not hmac.compare_digest(x_csrf_token, sess["c"]):
+        raise HTTPException(403, "Invalid CSRF token.")
+    inst_id = int(sess["i"])
+    inst = _user_inst(sess["t"], inst_id)
+    if not inst:
+        raise HTTPException(403, "No access to this installation.")
+    writable = [(r.id, r.full_name) for r in inst.get_repos() if r.permissions.push]
+    set_all_enabled(inst_id, writable, payload.enabled, DEFAULT_DELAY_SECONDS, DEFAULT_METHOD)
+    return {"ok": True, "enabled": payload.enabled, "count": len(writable)}
 
 
 @router.get("/cron")

@@ -147,6 +147,38 @@ export default function SettingsPage() {
     }
   };
 
+  const anyEnabled = repos.some((r) => r.enabled);
+
+  const onToggleAll = async () => {
+    const next = !anyEnabled;
+    setSaving(true);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/toggle-all", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+        body: JSON.stringify({ enabled: next }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok)
+        throw new Error(data.detail || "Could not update repositories.");
+      setRepos((p) => p.map((r) => ({ ...r, enabled: next })));
+      setCurrent((c) => (c ? { ...c, enabled: next } : c));
+      setNotice({
+        ok: true,
+        text: `Turned ${next ? "on" : "off"} all repositories.`,
+      });
+    } catch (err) {
+      setNotice({
+        ok: false,
+        text:
+          err instanceof Error ? err.message : "Could not update repositories.",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <>
       <div className="mb-5 flex flex-col items-center gap-2.5 border-b border-dotted border-[#2f2c24] pb-3 text-center">
@@ -299,6 +331,15 @@ export default function SettingsPage() {
             className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-full bg-primary text-[0.85rem] font-semibold text-primary-foreground transition-colors hover:bg-[#8d57ec] disabled:opacity-60"
           >
             {saving ? "Saving..." : "Save Settings"}
+          </button>
+
+          <button
+            type="button"
+            disabled={saving}
+            onClick={onToggleAll}
+            className="inline-flex min-h-[40px] w-full cursor-pointer items-center justify-center rounded-full border border-border bg-muted/60 text-[0.8rem] font-medium text-muted-foreground transition-colors hover:border-primary hover:text-foreground disabled:opacity-60"
+          >
+            {anyEnabled ? "Turn off all" : "Turn on all"}
           </button>
         </form>
       )}
