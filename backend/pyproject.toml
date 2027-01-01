@@ -1,0 +1,31 @@
+[project]
+name = "dependamergebot-backend"
+version = "0.1.0"
+description = "GitHub App auto-merger API"
+authors = [{ name = "Saptarshi Roy" }]
+license = "MIT"
+requires-python = ">=3.15"
+dependencies = [
+    "fastapi>=0.170",
+    "uvicorn>=0.58",
+    "PyGithub>=2.8",
+    "PyJWT>=2.15",
+    "psycopg[binary]>=3.3",
+    "sizelib>=0.4.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "httpx>=0.29",
+]
+
+[tool.fastapi]
+entrypoint = "app.main:app"
+
+[tool.ruff]
+line-length = 200
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "UP", "RUF"]
+ignore = ["E501"]
