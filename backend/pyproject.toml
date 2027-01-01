@@ -6,8 +6,7 @@ authors = [{ name = "Saptarshi Roy" }]
 license = "MIT"
 requires-python = ">=3.15"
 dependencies = [
-    "fastapi>=0.170",
-    "uvicorn>=0.58",
+    "fastapi[standard]>=0.170",
     "PyGithub>=2.8",
     "PyJWT>=2.15",
     "psycopg[binary]>=3.3",

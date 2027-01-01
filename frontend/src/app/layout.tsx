@@ -10,12 +10,20 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: "dependamergebot",
-  description: "Zero-YAML GitHub App that auto-merges dependabot[bot] PRs after your delay.",
+  description:
+    "Zero-YAML GitHub App that auto-merges dependabot[bot] PRs after your delay.",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
-    <html lang="en" className={`font-mono antialiased ${GeistSans.variable} ${GeistMono.variable} ${GeistSerif.variable}`}>
+    <html
+      lang="en"
+      className={`font-mono antialiased ${GeistSans.variable} ${GeistMono.variable} ${GeistSerif.variable}`}
+    >
       <body className="grid min-h-svh place-items-center bg-background p-5 font-mono text-sm text-foreground">
         <main className="w-full max-w-[29rem] rounded-[0.625rem] border border-border bg-card p-7">
           {children}

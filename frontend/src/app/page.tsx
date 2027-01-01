@@ -8,7 +8,8 @@ export default function HomePage() {
       </h1>
       <p className="mb-5 text-[0.85rem] leading-relaxed text-muted-foreground">
         Zero-YAML GitHub App that automatically merges open{" "}
-        <code className="text-foreground">dependabot[bot]</code> PRs after your delay.
+        <code className="text-foreground">dependabot[bot]</code> PRs after your
+        delay.
       </p>
       <a
         href={`https://github.com/apps/${APP_SLUG}/installations/new`}

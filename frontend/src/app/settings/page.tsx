@@ -3,7 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 
-const unit = (max: number) => z.string().regex(/^\d{1,2}$/).transform(Number).pipe(z.number().int().min(0).max(max));
+const unit = (max: number) =>
+  z
+    .string()
+    .regex(/^\d{1,2}$/)
+    .transform(Number)
+    .pipe(z.number().int().min(0).max(max));
 const schema = z.object({
   repo_id: z.number().int().positive(),
   days: unit(99),
@@ -15,7 +20,16 @@ const schema = z.object({
 });
 
 type Method = "squash" | "merge" | "rebase";
-type Repo = { repo_id: number; repo_full_name: string; days: number; hours: number; minutes: number; seconds: number; method: Method; enabled: boolean };
+type Repo = {
+  repo_id: number;
+  repo_full_name: string;
+  days: number;
+  hours: number;
+  minutes: number;
+  seconds: number;
+  method: Method;
+  enabled: boolean;
+};
 
 const BOXES = [
   { key: "days", unit: "DD", label: "Days (00-99)" },
@@ -25,8 +39,10 @@ const BOXES = [
 ] as const;
 
 const pad = (n: number) => String(n).padStart(2, "0");
-const labelCls = "mb-1.5 block font-sans text-[0.7rem] font-semibold tracking-widest text-muted-foreground";
-const fieldCls = "select-field min-h-[44px] w-full rounded-lg border border-border bg-muted/75 px-3 text-[max(1rem,0.875rem)] text-foreground focus:border-primary focus:outline-none";
+const labelCls =
+  "mb-1.5 block font-sans text-[0.7rem] font-semibold tracking-widest text-muted-foreground";
+const fieldCls =
+  "select-field min-h-[44px] w-full rounded-lg border border-border bg-muted/75 px-3 text-[max(1rem,0.875rem)] text-foreground focus:border-primary focus:outline-none";
 
 export default function SettingsPage() {
   const [repos, setRepos] = useState<Repo[]>([]);
@@ -35,7 +51,9 @@ export default function SettingsPage() {
   const [otp, setOtp] = useState(["03", "00", "00", "00"]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(
+    null,
+  );
   const refs = useRef<Array<HTMLInputElement | null>>([]);
 
   const selectRepo = (r: Repo) => {
@@ -47,7 +65,11 @@ export default function SettingsPage() {
   useEffect(() => {
     fetch("/api/repos")
       .then(async (res) => {
-        if (!res.ok) throw new Error((await res.json().catch(() => null))?.detail || "Sign in via GitHub App setup.");
+        if (!res.ok)
+          throw new Error(
+            (await res.json().catch(() => null))?.detail ||
+              "Sign in via GitHub App setup.",
+          );
         return res.json();
       })
       .then((d: { csrf: string; repos: Repo[] }) => {
@@ -86,7 +108,10 @@ export default function SettingsPage() {
       enabled: current.enabled,
     });
     if (!parsed.success) {
-      setNotice({ ok: false, text: "Use DD (00-99), HH (00-23), MM (00-59), SS (00-59)." });
+      setNotice({
+        ok: false,
+        text: "Use DD (00-99), HH (00-23), MM (00-59), SS (00-59).",
+      });
       return;
     }
     setSaving(true);
@@ -101,11 +126,21 @@ export default function SettingsPage() {
       if (!res.ok) throw new Error(data.detail || "Could not save settings.");
       const updated = { ...current, ...parsed.data };
       setCurrent(updated);
-      setRepos((p) => p.map((r) => (r.repo_id === updated.repo_id ? updated : r)));
-      setOtp([pad(parsed.data.days), pad(parsed.data.hours), pad(parsed.data.minutes), pad(parsed.data.seconds)]);
+      setRepos((p) =>
+        p.map((r) => (r.repo_id === updated.repo_id ? updated : r)),
+      );
+      setOtp([
+        pad(parsed.data.days),
+        pad(parsed.data.hours),
+        pad(parsed.data.minutes),
+        pad(parsed.data.seconds),
+      ]);
       setNotice({ ok: true, text: `Saved ${data.repo_full_name}.` });
     } catch (err) {
-      setNotice({ ok: false, text: err instanceof Error ? err.message : "Could not save settings." });
+      setNotice({
+        ok: false,
+        text: err instanceof Error ? err.message : "Could not save settings.",
+      });
     } finally {
       setSaving(false);
     }
@@ -113,32 +148,73 @@ export default function SettingsPage() {
 
   return (
     <>
-      <h1 className="mb-2.5 border-b border-dotted border-[#2f2c24] pb-2 font-heading text-[2rem] leading-tight tracking-tight">dependamergebot</h1>
-      <p className="mb-5 text-[0.85rem] text-muted-foreground">Auto-merge <code className="text-foreground">dependabot[bot]</code> PRs after your delay.</p>
+      <h1 className="mb-2.5 border-b border-dotted border-[#2f2c24] pb-2 font-heading text-[2rem] leading-tight tracking-tight">
+        dependamergebot
+      </h1>
+      <p className="mb-5 text-[0.85rem] text-muted-foreground">
+        Auto-merge <code className="text-foreground">dependabot[bot]</code> PRs
+        after your delay.
+      </p>
 
       {loading ? (
-        <p className="text-[0.85rem] text-muted-foreground">Loading repositories...</p>
+        <p className="text-[0.85rem] text-muted-foreground">
+          Loading repositories...
+        </p>
       ) : !current ? (
-        <p className="text-[0.85rem] text-destructive" role="alert">{notice?.text || "No repositories found."}</p>
+        <p className="text-[0.85rem] text-destructive" role="alert">
+          {notice?.text || "No repositories found."}
+        </p>
       ) : (
         <form onSubmit={onSubmit} className="space-y-4">
           <div>
-            <label htmlFor="repo" className={labelCls}>REPOSITORY</label>
-            <select id="repo" value={current.repo_id} onChange={(e) => selectRepo(repos.find((r) => r.repo_id === Number(e.target.value))!)} className={fieldCls}>
-              {repos.map((r) => <option key={r.repo_id} value={r.repo_id}>{r.repo_full_name}</option>)}
+            <label htmlFor="repo" className={labelCls}>
+              REPOSITORY
+            </label>
+            <select
+              id="repo"
+              value={current.repo_id}
+              onChange={(e) =>
+                selectRepo(
+                  repos.find((r) => r.repo_id === Number(e.target.value))!,
+                )
+              }
+              className={fieldCls}
+            >
+              {repos.map((r) => (
+                <option key={r.repo_id} value={r.repo_id}>
+                  {r.repo_full_name}
+                </option>
+              ))}
             </select>
           </div>
 
           <div>
-            <label htmlFor="days" className={`${labelCls} mb-2`}>AUTO-MERGE AFTER</label>
-            <div className="grid grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr] items-end gap-1.5" role="group" aria-label="Delay in DD-HH-MM-SS">
+            <label htmlFor="days" className={`${labelCls} mb-2`}>
+              AUTO-MERGE AFTER
+            </label>
+            <div
+              className="grid grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr] items-end gap-1.5"
+              role="group"
+              aria-label="Delay in DD-HH-MM-SS"
+            >
               {BOXES.map((b, i) => (
                 <div key={b.key} className="contents">
-                  {i > 0 && <span aria-hidden="true" className="flex h-[52px] select-none items-center font-bold text-muted-foreground">-</span>}
+                  {i > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="flex h-[52px] select-none items-center font-bold text-muted-foreground"
+                    >
+                      -
+                    </span>
+                  )}
                   <div className="flex flex-col items-center gap-1">
-                    <span className="text-[0.62rem] font-bold tracking-widest text-muted-foreground">{b.unit}</span>
+                    <span className="text-[0.62rem] font-bold tracking-widest text-muted-foreground">
+                      {b.unit}
+                    </span>
                     <input
-                      ref={(el) => { refs.current[i] = el; }}
+                      ref={(el) => {
+                        refs.current[i] = el;
+                      }}
                       id={b.key}
                       type="text"
                       inputMode="numeric"
@@ -147,7 +223,11 @@ export default function SettingsPage() {
                       aria-label={b.label}
                       value={otp[i]}
                       onChange={(e) => onOtpChange(i, e.target.value)}
-                      onKeyDown={(e) => e.key === "Backspace" && !otp[i] && refs.current[i - 1]?.focus()}
+                      onKeyDown={(e) =>
+                        e.key === "Backspace" &&
+                        !otp[i] &&
+                        refs.current[i - 1]?.focus()
+                      }
                       onPaste={onOtpPaste}
                       className="min-h-[52px] w-full rounded-lg border border-border bg-muted/75 px-1 text-center text-[1.1rem] font-semibold tracking-wider text-foreground focus:border-primary focus:outline-none"
                     />
@@ -159,8 +239,17 @@ export default function SettingsPage() {
 
           <div className="grid grid-cols-[1fr_auto] items-end gap-4">
             <div>
-              <label htmlFor="method" className={labelCls}>MERGE METHOD</label>
-              <select id="method" value={current.method} onChange={(e) => setCurrent({ ...current, method: e.target.value as Method })} className={fieldCls}>
+              <label htmlFor="method" className={labelCls}>
+                MERGE METHOD
+              </label>
+              <select
+                id="method"
+                value={current.method}
+                onChange={(e) =>
+                  setCurrent({ ...current, method: e.target.value as Method })
+                }
+                className={fieldCls}
+              >
                 <option value="squash">Squash (Recommended)</option>
                 <option value="merge">Merge Commit</option>
                 <option value="rebase">Rebase</option>
@@ -169,13 +258,18 @@ export default function SettingsPage() {
 
             <div className="flex flex-col items-center">
               <span className={labelCls}>ENABLED</span>
-              <label htmlFor="enabled" className="relative inline-flex h-[44px] cursor-pointer items-center">
+              <label
+                htmlFor="enabled"
+                className="relative inline-flex h-[44px] cursor-pointer items-center"
+              >
                 <input
                   id="enabled"
                   type="checkbox"
                   role="switch"
                   checked={current.enabled}
-                  onChange={(e) => setCurrent({ ...current, enabled: e.target.checked })}
+                  onChange={(e) =>
+                    setCurrent({ ...current, enabled: e.target.checked })
+                  }
                   className="peer sr-only"
                 />
                 <span className="h-7 w-12 rounded-full border border-border bg-muted transition-colors peer-checked:border-primary peer-checked:bg-primary peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary" />
@@ -184,14 +278,27 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          {notice && <p role={notice.ok ? "status" : "alert"} className={`text-[0.8rem] ${notice.ok ? "text-[#a57af0]" : "text-destructive"}`}>{notice.text}</p>}
+          {notice && (
+            <p
+              role={notice.ok ? "status" : "alert"}
+              className={`text-[0.8rem] ${notice.ok ? "text-[#a57af0]" : "text-destructive"}`}
+            >
+              {notice.text}
+            </p>
+          )}
 
-          <button type="submit" disabled={saving} className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-full bg-primary text-[0.85rem] font-semibold text-primary-foreground transition-colors hover:bg-[#8d57ec] disabled:opacity-60">
+          <button
+            type="submit"
+            disabled={saving}
+            className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-full bg-primary text-[0.85rem] font-semibold text-primary-foreground transition-colors hover:bg-[#8d57ec] disabled:opacity-60"
+          >
             {saving ? "Saving..." : "Save Settings"}
           </button>
         </form>
       )}
-      <p className="mt-3.5 text-center text-[0.72rem] text-muted-foreground">runs daily at 00:00 UTC.</p>
+      <p className="mt-3.5 text-center text-[0.72rem] text-muted-foreground">
+        runs daily at 00:00 UTC.
+      </p>
     </>
   );
 }
