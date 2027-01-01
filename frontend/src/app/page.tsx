@@ -1,11 +1,22 @@
+import Image from "next/image";
+
 const APP_SLUG = process.env.NEXT_PUBLIC_APP_SLUG || "dependamergebot";
 
 export default function HomePage() {
   return (
     <>
-      <h1 className="mb-2.5 border-b border-dotted border-[#2f2c24] pb-2 font-heading text-[2rem] leading-tight tracking-tight">
-        {APP_SLUG}
-      </h1>
+      <div className="mb-5 flex flex-col items-center gap-2.5 border-b border-dotted border-[#2f2c24] pb-3 text-center">
+        <Image
+          src="/dependamergebot.svg"
+          alt="dependamergebot logo"
+          width={72}
+          height={72}
+          priority
+        />
+        <h1 className="font-heading text-[2rem] leading-tight tracking-tight">
+          {APP_SLUG}[bot]
+        </h1>
+      </div>
       <p className="mb-5 text-[0.85rem] leading-relaxed text-muted-foreground">
         Zero-YAML GitHub App that automatically merges open{" "}
         <code className="text-foreground">dependabot[bot]</code> PRs after your

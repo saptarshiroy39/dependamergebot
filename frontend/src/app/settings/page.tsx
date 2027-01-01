@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 
@@ -148,13 +149,18 @@ export default function SettingsPage() {
 
   return (
     <>
-      <h1 className="mb-2.5 border-b border-dotted border-[#2f2c24] pb-2 font-heading text-[2rem] leading-tight tracking-tight">
-        dependamergebot
-      </h1>
-      <p className="mb-5 text-[0.85rem] text-muted-foreground">
-        Auto-merge <code className="text-foreground">dependabot[bot]</code> PRs
-        after your delay.
-      </p>
+      <div className="mb-5 flex flex-col items-center gap-2.5 border-b border-dotted border-[#2f2c24] pb-3 text-center">
+        <Image
+          src="/dependamergebot.svg"
+          alt="dependamergebot logo"
+          width={72}
+          height={72}
+          priority
+        />
+        <h1 className="font-heading text-[2rem] leading-tight tracking-tight">
+          dependamergebot[bot]
+        </h1>
+      </div>
 
       {loading ? (
         <p className="text-[0.85rem] text-muted-foreground">
@@ -250,7 +256,7 @@ export default function SettingsPage() {
                 }
                 className={fieldCls}
               >
-                <option value="squash">Squash (Recommended)</option>
+                <option value="squash">Squash</option>
                 <option value="merge">Merge Commit</option>
                 <option value="rebase">Rebase</option>
               </select>
@@ -297,7 +303,7 @@ export default function SettingsPage() {
         </form>
       )}
       <p className="mt-3.5 text-center text-[0.72rem] text-muted-foreground">
-        runs daily at 00:00 UTC.
+        Runs Daily at 00:00 UTC.
       </p>
     </>
   );
